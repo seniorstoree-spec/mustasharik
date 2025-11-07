@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>مستشارك في الجودة - لوحة المستخدم</title>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: linear-gradient(135deg, rgba(103,122,232,0.08), #fff);
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 850px;
+      margin: 50px auto;
+      background: #fff;
+      border-radius: 25px;
+      padding: 35px;
+      box-shadow: 0 6px 25px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: rgba(103,122,232,1);
+      text-align: center;
+    }
+    .card {
+      background: #fff;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      margin-bottom: 25px;
+    }
+    textarea {
+      width: 100%;
+      border-radius: 10px;
+      padding: 12px;
+      border: 1px solid #ccc;
+      resize: none;
+      font-family: inherit;
+    }
+    button {
+      margin-top: 15px;
+      background: rgba(103,122,232,1);
+      color: #fff;
+      border: none;
+      padding: 12px 25px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #botAnswer {
+      margin-top: 15px;
+      background: #f9f9f9;
+      border-radius: 10px;
+      padding: 15px;
+      min-height: 40px;
+      border: 1px solid #eee;
+      line-height: 1.6;
+    }
+    #subscribeSection {
+      display: none;
+      text-align: center;
+      background: #fff;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>لوحة تحكم مستشارك في الجودة</h1>
+
+    <div class="card" id="userInfo">
+      <h3 style="color:rgba(103,122,232,1)">بيانات الحساب</h3>
+      <p><strong>الاسم:</strong> <span id="userName">جارٍ التحميل...</span></p>
+      <p><strong>البريد الإلكتروني:</strong> <span id="userEmail">جارٍ التحميل...</span></p>
+      <p><strong>حالة الحساب:</strong> <span id="accountStatus">جارٍ التحميل...</span></p>
+      <p id="trialInfo" style="font-weight:bold;"></p>
+    </div>
+
+    <div class="card">
+      <h3 style="color:rgba(103,122,232,1)">اسأل مستشارك في الجودة</h3>
+      <textarea id="userQuestion" placeholder="اكتب سؤالك هنا..."></textarea>
+      <button id="sendBtn">إرسال</button>
+      <div id="botAnswer"></div>
+    </div>
+
+    <div id="subscribeSection">
+      <h3 style="color:#e74c3c">انتهت الفترة التجريبية الخاصة بك</h3>
+      <p>لتجديد الاشتراك اضغط على الزر أدناه:</p>
+      <button onclick="window.open('https://storykidss.com/subscribe','_blank')">اشترك الآن</button>
+    </div>
+  </div>
+
+  <script>
+    const webhook = "https://n8n.srv1081426.hstgr.cloud/webhook/94e1a609-ea9d-4aaa-816c-364a898d0787";
+
+    async function loadUserData() {
+      const res = await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "user_info" })
+      });
+      const data = await res.json();
+
+      document.getElementById("userName").innerText = data.name || "بدون اسم";
+      document.getElementById("userEmail").innerText = data.email || "-";
+      document.getElementById("accountStatus").innerText = data.status || "-";
+
+      if (data.trial_ended) {
+        document.getElementById("trialInfo").innerText = "انتهت الفترة التجريبية.";
+        document.getElementById("trialInfo").style.color = "#e74c3c";
+        document.getElementById("accountStatus").innerText = "منتهية";
+        document.getElementById("accountStatus").style.color = "red";
+        document.getElementById("subscribeSection").style.display = "block";
+      } else {
+        document.getElementById("trialInfo").innerText = `متبقي ${data.trial_days_left || 0} يوم من الفترة التجريبية`;
+        document.getElementById("trialInfo").style.color = "#2ecc71";
+      }
+    }
+
+    document.getElementById("sendBtn").addEventListener("click", async () => {
+      const question = document.getElementById("userQuestion").value.trim();
+      const answerBox = document.getElementById("botAnswer");
+      if (!question) {
+        answerBox.innerText = "من فضلك اكتب سؤال أولاً.";
+        return;
+      }
+      answerBox.innerText = "⏳ جاري معالجة سؤالك...";
+      try {
+        const res = await fetch(webhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "ask", question })
+        });
+        const data = await res.json();
+        answerBox.innerText = data.answer || "لم يتم العثور على إجابة مناسبة.";
+      } catch (error) {
+        answerBox.innerText = "⚠️ حدث خطأ أثناء الاتصال بالنظام.";
+      }
+    });
+
+    loadUserData();
+  </script>
+</body>
+</html>
